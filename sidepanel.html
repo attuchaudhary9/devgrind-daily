@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DSA Focus Scratchpad</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="sidepanel.css">
+  </head>
+  <body class="sidepanel-shell">
+    <main class="sidepanel">
+      <!-- Pinned Top Header -->
+      <header class="sidepanel-header">
+        <div class="header-left">
+          <div class="meta-row">
+            <span class="eyebrow">DSA Focus</span>
+            <span id="platformBadge" class="badge">No active platform</span>
+          </div>
+          <h1 id="problemTitle">Waiting for a problem</h1>
+          <a id="problemLink" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Open LeetCode</a>
+        </div>
+        <div class="timer-controls">
+          <div class="timer" id="timeDisplay">25:00</div>
+          <div class="control-row">
+            <button id="toggleButton" class="btn-primary" type="button">Start</button>
+            <button id="resetButton" class="btn-secondary" type="button" aria-label="Reset timer">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+            </button>
+            <button id="settingsBtn" class="btn-secondary" type="button" aria-label="Open settings">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Full-Bleed Editor Container -->
+      <section class="editor-container">
+        <div class="editor-toolbar">
+          <span class="editor-label">Scratchpad</span>
+          <div class="toolbar-right">
+            <button id="googleDocsSyncBtn" type="button" class="sync-status-btn" title="Click to configure Google Docs sync">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span id="googleDocsSyncText">Sync Off</span>
+            </button>
+            <span id="noteStatus" class="status-ready">Ready</span>
+          </div>
+        </div>
+
+        <textarea id="solveSheet" spellcheck="false" placeholder="// Start typing your approach, dry runs, and notes here..."></textarea>
+      </section>
+    </main>
+
+    <script src="sidepanel.js"></script>
+  </body>
+</html>

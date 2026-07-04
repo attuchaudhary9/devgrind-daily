@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DSA Focus Settings</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="options-shell">
+    <main class="settings-page">
+      <header>
+        <span class="eyebrow">DSA Focus Mode</span>
+        <h1>Settings</h1>
+      </header>
+
+      <form id="settingsForm">
+        <section class="settings-grid">
+          <label for="focusMinutes">
+            Focus minutes
+            <input id="focusMinutes" type="number" min="1" max="180" required>
+          </label>
+          <label for="shortBreakMinutes">
+            Short break
+            <input id="shortBreakMinutes" type="number" min="1" max="60" required>
+          </label>
+          <label for="longBreakMinutes">
+            Long break
+            <input id="longBreakMinutes" type="number" min="1" max="120" required>
+          </label>
+          <label for="sessionsBeforeLongBreak">
+            Long break after
+            <input id="sessionsBeforeLongBreak" type="number" min="2" max="12" required>
+          </label>
+          <label for="dailyTargetSessions">
+            Daily target
+            <input id="dailyTargetSessions" type="number" min="1" max="16" required>
+          </label>
+          <label for="theme">
+            Theme style
+            <select id="theme" style="width: 100%; height: 38px; background-color: var(--card-bg); border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; font-size: 12.5px; color: var(--ink); outline: none; transition: var(--transition-spring);">
+              <option value="system">System Preference</option>
+              <option value="dark">Dark Mode</option>
+              <option value="light">Light Mode</option>
+            </select>
+          </label>
+        </section>
+
+        <label class="toggle-row" for="autoStartOnProblemPages">
+          <input id="autoStartOnProblemPages" type="checkbox">
+          <span>Auto-start focus when I open a LeetCode or NeetCode problem</span>
+        </label>
+
+        <label for="blockedSites">
+          Blocked websites (one per line)
+          <textarea id="blockedSites" rows="6" spellcheck="false"></textarea>
+        </label>
+
+        <section style="margin-top: 10px; border-top: 1px solid var(--line); padding-top: 20px;">
+          <div class="section-heading">
+            <h2>Google Docs Note Sync</h2>
+          </div>
+          
+          <!-- Method 1: Google Apps Script Web App -->
+          <div style="margin-bottom: 20px;">
+            <h3 style="font-size: 11px; font-weight: 850; text-transform: uppercase; letter-spacing: 0.04em; color: #ffffff; margin-bottom: 6px;">Method 1: Google Apps Script Web App (Easiest)</h3>
+            <p style="font-size: 11.5px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; text-transform: none; letter-spacing: normal;">
+              Zero configuration required. Paste your Google Apps Script Web App URL below (copy the script code from the <a href="walkthrough.md" target="_blank" style="color: var(--primary); text-decoration: underline;">walkthrough guide</a>).
+            </p>
+            <label for="googleWebAppUrl" style="margin-bottom: 8px;">
+              Apps Script Web App URL
+              <input id="googleWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" spellcheck="false">
+            </label>
+          </div>
+
+          <!-- Method 2: OAuth 2.0 Identity Client -->
+          <div style="border-top: 1px dashed rgba(255, 255, 255, 0.06); padding-top: 16px;">
+            <h3 style="font-size: 11px; font-weight: 850; text-transform: uppercase; letter-spacing: 0.04em; color: #ffffff; margin-bottom: 6px;">Method 2: Google OAuth2 Client ID (Advanced)</h3>
+            <p style="font-size: 11.5px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; text-transform: none; letter-spacing: normal;">
+              Requires registering a Google Cloud Console project. Enter your Client ID and authenticate.
+            </p>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <label for="googleClientId">
+                OAuth Client ID
+                <input id="googleClientId" type="text" placeholder="your-client-id.apps.googleusercontent.com" spellcheck="false">
+              </label>
+              <div style="display: flex; align-items: center; gap: 10px; margin-top: 2px;">
+                <button class="control-btn primary-btn" style="width: auto; padding: 0 16px; height: 32px; flex: 0 0 auto; font-size: 9px;" id="connectDocsBtn" type="button">Connect Account</button>
+                <span id="docsConnectionStatus" style="font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted);">Disconnected</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div class="section-heading">
+            <h2>DSA Launchpad Links</h2>
+            <button class="control-btn secondary-btn" style="width: auto; padding: 0 12px; height: 32px;" id="addLinkButton" type="button">Add Link</button>
+          </div>
+          <div class="link-editor" id="linkEditor"></div>
+        </section>
+
+        <div class="form-actions">
+          <button class="control-btn primary-btn" style="flex: 0 0 auto; min-width: 140px;" type="submit">Save Settings</button>
+          <span id="statusMessage" role="status"></span>
+        </div>
+      </form>
+    </main>
+
+    <template id="linkTemplate">
+      <div class="link-row">
+        <input class="link-title" type="text" placeholder="Title" aria-label="Link title" required>
+        <input class="link-url" type="url" placeholder="https://example.com" aria-label="Link URL" required>
+        <button class="remove-btn" type="button" aria-label="Remove link">&times;</button>
+      </div>
+    </template>
+
+    <script src="options.js"></script>
+  </body>
+</html>

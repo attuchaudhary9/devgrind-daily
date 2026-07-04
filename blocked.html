@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Focus Mode Active - Back to DSA</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="blocked-shell">
+    <main class="blocked-page">
+      <span class="eyebrow" style="color: var(--primary); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;">Focus Mode Active</span>
+      <h1>Back to the Problem.</h1>
+      
+      <p id="blockedGoal">Your daily goal is active, stay focused.</p>
+      
+      <div class="blocked-timer" id="blockedTimer">--:--</div>
+      
+      <div class="blocked-actions">
+        <a class="link-button btn-primary" id="primaryDsaLink" href="https://leetcode.com/problemset/">Start Coding</a>
+        <a class="link-button btn-secondary" href="popup.html" target="_blank">Open Timer</a>
+      </div>
+      
+      <div class="blocked-links">
+        <h2>Launchpad Quick Links</h2>
+        <div id="blockedLinks" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+    </main>
+
+    <script src="blocked.js"></script>
+  </body>
+</html>

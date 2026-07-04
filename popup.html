@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>DSA Focus Mode</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body class="popup-shell">
+    <main class="popup">
+      <!-- Top Bar / Header -->
+      <header class="popup-header">
+        <div class="brand">
+          <span class="logo-dot"></span>
+          <span class="brand-name">DSA Focus</span>
+        </div>
+        <button id="settingsBtn" class="icon-btn" type="button" aria-label="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+      </header>
+
+      <!-- Center Timer Ring -->
+      <section class="timer-section">
+        <div class="ring-container">
+          <div class="ring" id="progressRing" aria-hidden="true">
+            <div class="ring-inner">
+              <span class="mode-badge" id="modeLabel">Focus</span>
+              <h1 id="timeDisplay">25:00</h1>
+              <span class="session-counter" id="sessionCount">0 completed</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Mode Tab Segmented Control -->
+      <section class="mode-tabs" aria-label="Timer mode">
+        <button class="tab active" type="button" data-mode="focus">Focus</button>
+        <button class="tab" type="button" data-mode="shortBreak">Short Break</button>
+        <button class="tab" type="button" data-mode="longBreak">Long Break</button>
+      </section>
+
+      <!-- Control Buttons -->
+      <section class="controls">
+        <button class="control-btn secondary-btn" id="resetButton" type="button" title="Reset timer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+        </button>
+        <button class="control-btn primary-btn" id="startPauseButton" type="button">Start Focus</button>
+        <button class="control-btn secondary-btn" id="skipButton" type="button" title="Skip current session">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+      </section>
+
+      <!-- Active Problem Info (Sleek Pill/Card) -->
+      <section class="problem-card" id="activeProblemCard" hidden>
+        <div class="problem-meta-row">
+          <span class="card-eyebrow">Current Problem</span>
+          <span id="activeProblemSource" class="badge">LeetCode</span>
+        </div>
+        <a id="activeProblemLink" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Two Sum</a>
+      </section>
+
+      <!-- Minimal Goal Section -->
+      <section class="goal-card">
+        <div class="goal-header">
+          <h2>Daily DSA Goal</h2>
+          <button class="text-button" id="saveGoalButton" type="button">Save</button>
+        </div>
+        <textarea id="dailyGoal" rows="2" spellcheck="true" placeholder="E.g., Solve 2 medium array problems"></textarea>
+        
+        <div class="progress-section">
+          <div class="progress-text-row">
+            <span>Today's Progress</span>
+            <span id="todayCount">0/4</span>
+          </div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="dailyProgress"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Compact DSA Links Launchpad -->
+      <section class="launchpad-section">
+        <h2>Launchpad</h2>
+        <div class="links-row" id="dsaLinks"></div>
+      </section>
+    </main>
+
+    <script src="popup.js"></script>
+  </body>
+</html>

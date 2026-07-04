@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "DSA Focus Mode",
+  "description": "A Pomodoro focus mode extension for distraction-free DSA practice with a NeetCode solve sheet.",
+  "version": "1.0.0",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "DSA Focus Mode"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://neetcode.io/problems/*",
+        "https://neetcode.io/practice*",
+        "https://leetcode.com/problems/*"
+      ],
+      "js": [
+        "dsa-detector.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html",
+  "permissions": [
+    "alarms",
+    "declarativeNetRequest",
+    "identity",
+    "notifications",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ]
+}
