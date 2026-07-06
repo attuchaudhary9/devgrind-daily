@@ -1,12 +1,12 @@
 :root {
   color-scheme: dark;
-  --bg: #04060a;
+  --bg: #14161a; /* near-black background */
   --card-bg: rgba(255, 255, 255, 0.018);
   --card-hover: rgba(255, 255, 255, 0.035);
   --input-bg: rgba(0, 0, 0, 0.4);
-  --ink: #f8fafc;
-  --muted: #475569;
-  --line: rgba(255, 255, 255, 0.04);
+  --ink: #F1EFE8; /* off-white text */
+  --muted: #888d96; /* stronger contrast than raw gray */
+  --line: rgba(255, 255, 255, 0.08); /* card border separation */
   
   /* Primary Theme Accents (Default is Emerald Focus) */
   --primary: #10b981;

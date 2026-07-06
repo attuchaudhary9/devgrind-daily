@@ -13,24 +13,58 @@
     <main class="sidepanel">
       <!-- Pinned Top Header -->
       <header class="sidepanel-header">
-        <div class="header-left">
-          <div class="meta-row">
-            <span class="eyebrow">DSA Focus</span>
-            <span id="platformBadge" class="badge">No active platform</span>
+        <div class="header-main-row">
+          <div class="header-left">
+            <div class="meta-row">
+              <span class="eyebrow">DSA Focus</span>
+              <span id="platformBadge" class="badge">No active platform</span>
+            </div>
+            <h1 id="problemTitle">Waiting for a problem</h1>
+            <a id="problemLink" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Open LeetCode</a>
           </div>
-          <h1 id="problemTitle">Waiting for a problem</h1>
-          <a id="problemLink" href="https://leetcode.com/problemset/" target="_blank" rel="noreferrer">Open LeetCode</a>
+          <div class="timer-controls">
+            <div class="timer" id="timeDisplay">25:00</div>
+            <div class="control-row">
+              <button id="toggleButton" class="btn-primary" type="button">Start</button>
+              <button id="resetButton" class="btn-secondary" type="button" aria-label="Reset timer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
+              </button>
+              <button id="notebookBtn" class="btn-secondary" type="button" aria-label="Open notebook">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </button>
+              <button id="settingsBtn" class="btn-secondary" type="button" aria-label="Open settings">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
-        <div class="timer-controls">
-          <div class="timer" id="timeDisplay">25:00</div>
-          <div class="control-row">
-            <button id="toggleButton" class="btn-primary" type="button">Start</button>
-            <button id="resetButton" class="btn-secondary" type="button" aria-label="Reset timer">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
-            </button>
-            <button id="settingsBtn" class="btn-secondary" type="button" aria-label="Open settings">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            </button>
+
+        <!-- Pattern selector & Outcome logger -->
+        <div class="outcome-bar">
+          <select id="patternSelect" class="pattern-dropdown" aria-label="DSA Topic Pattern">
+            <option value="">Tag Pattern / Topic...</option>
+            <option value="Arrays & Hashing">Arrays & Hashing</option>
+            <option value="Two Pointers">Two Pointers</option>
+            <option value="Sliding Window">Sliding Window</option>
+            <option value="Stack">Stack</option>
+            <option value="Binary Search">Binary Search</option>
+            <option value="Linked List">Linked List</option>
+            <option value="Trees">Trees</option>
+            <option value="Tries">Tries</option>
+            <option value="Heap">Heap / Priority Queue</option>
+            <option value="Backtracking">Backtracking</option>
+            <option value="Graphs">Graphs</option>
+            <option value="Advanced Graphs">Advanced Graphs</option>
+            <option value="1D DP">1D DP</option>
+            <option value="2D DP">2D DP</option>
+            <option value="Greedy">Greedy</option>
+            <option value="Intervals">Intervals</option>
+            <option value="Math & Geometry">Math & Geometry</option>
+            <option value="Bit Manipulation">Bit Manipulation</option>
+          </select>
+          <div class="outcome-buttons">
+            <button id="solvedBtn" class="btn-outcome btn-solved" type="button">Solved</button>
+            <button id="stuckBtn" class="btn-outcome btn-stuck" type="button">Stuck</button>
           </div>
         </div>
       </header>
@@ -49,7 +83,26 @@
         </div>
 
         <textarea id="solveSheet" spellcheck="false" placeholder="// Start typing your approach, dry runs, and notes here..."></textarea>
+
+        <!-- Notebook View Container -->
+        <div id="notebookView" style="display: none; flex: 1; flex-direction: column; overflow: hidden;">
+          <div class="notebook-header">
+            <input id="notebookSearch" type="text" placeholder="Search notes by problem title or content..." class="search-bar">
+          </div>
+          <div id="notesList" class="notes-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
       </section>
+
+      <!-- Stats Footer Strip -->
+      <footer class="sidepanel-footer">
+        <div class="stats-strip">
+          <span class="stat-item">Attempted This Week: <strong id="weekAttempted">0</strong></span>
+          <span class="stat-divider">•</span>
+          <span class="stat-item">Weak Pattern: <strong id="weakPattern">None</strong></span>
+        </div>
+      </footer>
     </main>
 
     <script src="sidepanel.js"></script>

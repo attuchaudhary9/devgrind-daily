@@ -42,7 +42,8 @@ const DEFAULT_STATE = {
   activeProblem: null,
   lastCompletedAt: null,
   googleDocsToken: "",
-  googleDocsNotes: {}
+  googleDocsNotes: {},
+  dsaLogs: []
 };
 
 const TIMER_ALARM = "focus-mode-timer";
@@ -131,6 +132,14 @@ async function handleMessage(message, sender) {
 
   if (message.type === "google-docs-disconnect") {
     return disconnectGoogleDocsFlow();
+  }
+
+  if (message.type === "log-dsa-outcome") {
+    return logDsaOutcome(message.slug, message.title, message.pattern, message.outcome, message.timeTaken);
+  }
+
+  if (message.type === "set-active-problem") {
+    return setActiveProblem(message.problem);
   }
 
   return { ok: false, error: "Unknown message type" };
@@ -492,7 +501,20 @@ function normalizeState(state) {
     dailyStats: ensureTodaysStats(state.dailyStats),
     activeProblem: normalizeProblem(state.activeProblem),
     googleDocsToken: String(state.googleDocsToken || ""),
-    googleDocsNotes: state.googleDocsNotes || {}
+    googleDocsNotes: state.googleDocsNotes || {},
+    dsaLogs: Array.isArray(state.dsaLogs) ? state.dsaLogs.map(normalizeDsaLog).filter(Boolean) : []
+  };
+}
+
+function normalizeDsaLog(log) {
+  if (!log || typeof log !== "object") return null;
+  return {
+    problemSlug: String(log.problemSlug || ""),
+    problemTitle: String(log.problemTitle || ""),
+    pattern: String(log.pattern || "General"),
+    outcome: String(log.outcome || "Solved"),
+    timeTaken: Number(log.timeTaken) || 0,
+    date: String(log.date || new Date().toISOString())
   };
 }
 
@@ -839,4 +861,48 @@ async function syncToGoogleDoc(token, docId, content) {
   if (!updateRes.ok) {
     throw new Error(`Failed to write to Google Doc: ${updateRes.statusText}`);
   }
+}
+
+async function logDsaOutcome(slug, title, pattern, outcome, timeTaken) {
+  const { state } = await getData();
+  const newLog = {
+    problemSlug: String(slug || "").trim(),
+    problemTitle: String(title || "Unknown Problem").trim(),
+    pattern: String(pattern || "General").trim() || "General",
+    outcome: String(outcome || "Solved").trim(),
+    timeTaken: Number(timeTaken) || 0,
+    date: new Date().toISOString()
+  };
+
+  const dsaLogs = [
+    ...(state.dsaLogs || []),
+    newLog
+  ];
+
+  const nextState = {
+    ...state,
+    dsaLogs
+  };
+
+  await chrome.storage.local.set({ state: nextState });
+  return getData();
+}
+
+async function setActiveProblem(problem) {
+  const { state } = await getData();
+  const activeProblem = normalizeProblem(problem);
+  
+  let recentProblems = state.recentProblems || [];
+  if (activeProblem) {
+    recentProblems = updateRecentProblems(recentProblems, activeProblem);
+  }
+  
+  const nextState = {
+    ...state,
+    activeProblem,
+    recentProblems
+  };
+  
+  await chrome.storage.local.set({ state: nextState });
+  return getData();
 }
