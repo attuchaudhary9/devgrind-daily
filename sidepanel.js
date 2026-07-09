@@ -10,7 +10,7 @@ const elements = {
   toggleButton: document.querySelector("#toggleButton"),
   resetButton: document.querySelector("#resetButton"),
   settingsBtn: document.querySelector("#settingsBtn"),
-  solveSheet: document.querySelector("#solveSheet"),
+  solveSheetEditor: document.querySelector("#solveSheetEditor"),
   noteStatus: document.querySelector("#noteStatus"),
   platformBadge: document.querySelector("#platformBadge"),
   googleDocsSyncBtn: document.querySelector("#googleDocsSyncBtn"),
@@ -30,12 +30,18 @@ document.addEventListener("DOMContentLoaded", init);
 elements.toggleButton.addEventListener("click", toggleTimer);
 elements.resetButton.addEventListener("click", resetTimer);
 elements.settingsBtn.addEventListener("click", openOptions);
-elements.solveSheet.addEventListener("input", scheduleSaveNote);
 elements.googleDocsSyncBtn.addEventListener("click", openOptions);
 elements.solvedBtn.addEventListener("click", () => logOutcome("Solved"));
 elements.stuckBtn.addEventListener("click", () => logOutcome("Stuck"));
 elements.notebookBtn.addEventListener("click", toggleNotebookView);
 elements.notebookSearch.addEventListener("input", filterNotebookNotes);
+elements.patternSelect.addEventListener("change", async () => {
+  const pattern = elements.patternSelect.value;
+  await chrome.runtime.sendMessage({
+    type: "save-selected-pattern",
+    pattern
+  });
+});
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "google-docs-sync-status") {
@@ -93,17 +99,16 @@ function toggleNotebookView() {
   isNotebookOpen = !isNotebookOpen;
   
   const editorToolbar = document.querySelector(".editor-toolbar");
-  const solveSheet = document.querySelector("#solveSheet");
   
   if (isNotebookOpen) {
     editorToolbar.style.display = "none";
-    solveSheet.style.display = "none";
+    elements.solveSheetEditor.style.display = "none";
     elements.notebookView.style.display = "flex";
     elements.notebookBtn.classList.add("running");
     renderNotebook();
   } else {
     editorToolbar.style.display = "flex";
-    solveSheet.style.display = "flex";
+    elements.solveSheetEditor.style.display = "block";
     elements.notebookView.style.display = "none";
     elements.notebookBtn.classList.remove("running");
   }
@@ -121,10 +126,6 @@ function render(preserveNoteInput = false) {
   renderWeeklyStats(state.dsaLogs || []);
 
   renderTimer(state);
-
-  if (isNotebookOpen) {
-    return;
-  }
 
   const problem = state.activeProblem;
   const problemSlug = problem?.slug || "";
@@ -146,6 +147,31 @@ function render(preserveNoteInput = false) {
     elements.platformBadge.className = "badge general-badge";
   }
 
+  // Restore active selected pattern
+  elements.patternSelect.value = state.selectedPattern || "";
+
+  // Render Solved/Stuck active status for current problem
+  elements.solvedBtn.textContent = "Solved";
+  elements.solvedBtn.classList.remove("active");
+  elements.stuckBtn.textContent = "Stuck";
+  elements.stuckBtn.classList.remove("active");
+
+  if (problem && problemSlug) {
+    const logs = state.dsaLogs || [];
+    const problemLogs = logs.filter(log => log.problemSlug === problemSlug);
+    if (problemLogs.length > 0) {
+      problemLogs.sort((a, b) => new Date(b.date) - new Date(a.date));
+      const latestLog = problemLogs[0];
+      if (latestLog.outcome === "Solved") {
+        elements.solvedBtn.textContent = "Solved ✓";
+        elements.solvedBtn.classList.add("active");
+      } else if (latestLog.outcome === "Stuck") {
+        elements.stuckBtn.textContent = "Stuck ✗";
+        elements.stuckBtn.classList.add("active");
+      }
+    }
+  }
+
   // Render Google Docs Status initially
   if (settings.googleDocsSyncEnabled && state.googleDocsToken) {
     updateDocsSyncUI("synced");
@@ -153,12 +179,14 @@ function render(preserveNoteInput = false) {
     updateDocsSyncUI("disconnected");
   }
 
+  if (isNotebookOpen) {
+    return;
+  }
+
   // Preserve editor content if typing
   if (!preserveNoteInput || activeProblemSlug !== problemSlug) {
-    elements.solveSheet.value = noteValue;
+    renderBlockEditor(noteValue);
     activeProblemSlug = problemSlug;
-  } else if (document.activeElement !== elements.solveSheet && elements.solveSheet.value !== noteValue) {
-    elements.solveSheet.value = noteValue;
   }
 }
 
@@ -236,10 +264,8 @@ async function logOutcome(outcome) {
     
     btn.textContent = "Saved ✓";
     setTimeout(() => {
-      btn.textContent = originalText;
-    }, 1200);
-
-    render();
+      render();
+    }, 1000);
   } catch (err) {
     console.error("Failed to log outcome:", err);
     btn.textContent = "Err ✗";
@@ -463,34 +489,22 @@ function renderTimer(state) {
   }
 }
 
-async function saveNote() {
-  if (!currentData) {
-    return;
-  }
-
-  const activeProblem = currentData.state.activeProblem;
-  if (!activeProblem?.slug) {
-    setNoteStatus("Open a problem first");
-    return;
-  }
-
-  currentData = await chrome.runtime.sendMessage({
-    type: "save-problem-note",
-    problemSlug: activeProblem.slug,
-    note: elements.solveSheet.value
-  });
-  setNoteStatus("Saved");
-}
-
-function scheduleSaveNote() {
+function saveAllNotes() {
   if (!currentData?.state?.activeProblem?.slug) {
     return;
   }
 
   setNoteStatus("Saving...");
-  clearTimeout(scheduleSaveNote.timer);
-  scheduleSaveNote.timer = setTimeout(() => {
-    saveNote();
+  clearTimeout(saveAllNotes.timer);
+  saveAllNotes.timer = setTimeout(async () => {
+    const serialized = serializeBlocks();
+    
+    currentData = await chrome.runtime.sendMessage({
+      type: "save-problem-note",
+      problemSlug: currentData.state.activeProblem.slug,
+      note: serialized
+    });
+    setNoteStatus("Saved");
   }, 500);
 }
 
@@ -592,4 +606,318 @@ async function checkAutoClose(tabId) {
   } catch (error) {
     console.error("Auto close check failed:", error);
   }
+}
+
+function parseNoteToBlocks(noteText) {
+  if (!noteText) {
+    return [{ type: "text", content: "" }];
+  }
+
+  const blocks = [];
+  const regex = /```(\w*)\r?\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+
+  while ((match = regex.exec(noteText)) !== null) {
+    const textBefore = noteText.substring(lastIndex, match.index);
+    if (textBefore.trim() || lastIndex === 0 || textBefore.length > 0) {
+      blocks.push({ type: "text", content: textBefore });
+    }
+
+    blocks.push({
+      type: "code",
+      lang: match[1] || "js",
+      content: match[2]
+    });
+
+    lastIndex = regex.lastIndex;
+  }
+
+  const textAfter = noteText.substring(lastIndex);
+  if (textAfter.trim() || textAfter.length > 0 || blocks.length === 0) {
+    blocks.push({ type: "text", content: textAfter });
+  }
+
+  return blocks;
+}
+
+function serializeBlocks() {
+  const blockEls = Array.from(elements.solveSheetEditor.children);
+  const serialized = blockEls.map(el => {
+    if (el.classList.contains("block-code")) {
+      const lang = el.querySelector(".code-lang-select")?.value || "js";
+      const textarea = el.querySelector(".code-textarea");
+      const codeText = textarea ? textarea.value : "";
+      return `\n\`\`\`${lang}\n${codeText}\n\`\`\`\n`;
+    } else if (el.classList.contains("block-text")) {
+      const textarea = el.querySelector(".text-textarea");
+      const textVal = textarea ? textarea.value : "";
+      return textVal;
+    }
+    return "";
+  }).join("");
+  
+  return serialized;
+}
+
+function renderBlockEditor(noteText) {
+  elements.solveSheetEditor.replaceChildren();
+  
+  const blocks = parseNoteToBlocks(noteText);
+  blocks.forEach((block, index) => {
+    let blockEl;
+    if (block.type === "code") {
+      blockEl = renderCodeBlock(block, index);
+    } else {
+      blockEl = renderTextBlock(block, index);
+    }
+    elements.solveSheetEditor.append(blockEl);
+  });
+}
+
+function renderTextBlock(block, index) {
+  const blockDiv = document.createElement("div");
+  blockDiv.className = "block-text";
+  blockDiv.dataset.index = index;
+
+  const textarea = document.createElement("textarea");
+  textarea.className = "text-textarea";
+  textarea.value = block.content;
+  textarea.placeholder = "Type your notes here...";
+  textarea.rows = 1;
+
+  const preview = document.createElement("div");
+  preview.className = "text-preview";
+  
+  if (block.content.trim()) {
+    preview.innerHTML = formatInlineCode(block.content);
+    textarea.style.display = "none";
+    preview.style.display = "block";
+  } else {
+    textarea.style.display = "block";
+    preview.style.display = "none";
+  }
+
+  textarea.addEventListener("input", () => {
+    autoResizeTextarea(textarea);
+    checkCodeBlockTrigger(textarea, blockDiv);
+    saveAllNotes();
+  });
+
+  textarea.addEventListener("blur", () => {
+    setTimeout(() => {
+      if (document.activeElement !== textarea && textarea.value.trim()) {
+        preview.innerHTML = formatInlineCode(textarea.value);
+        textarea.style.display = "none";
+        preview.style.display = "block";
+      }
+    }, 100);
+  });
+
+  preview.addEventListener("click", () => {
+    textarea.style.display = "block";
+    preview.style.display = "none";
+    textarea.focus();
+    autoResizeTextarea(textarea);
+  });
+
+  blockDiv.append(textarea, preview);
+  
+  setTimeout(() => autoResizeTextarea(textarea), 0);
+  return blockDiv;
+}
+
+function renderCodeBlock(block, index) {
+  const blockDiv = document.createElement("div");
+  blockDiv.className = "block-code";
+  blockDiv.dataset.index = index;
+
+  const header = document.createElement("div");
+  header.className = "code-header";
+
+  const select = document.createElement("select");
+  select.className = "code-lang-select";
+  const languages = [
+    { value: "js", label: "JavaScript" },
+    { value: "ts", label: "TypeScript" },
+    { value: "python", label: "Python" },
+    { value: "cpp", label: "C++" },
+    { value: "java", label: "Java" },
+    { value: "go", label: "Go" },
+    { value: "rust", label: "Rust" },
+    { value: "sql", label: "SQL" }
+  ];
+  languages.forEach(lang => {
+    const opt = document.createElement("option");
+    opt.value = lang.value;
+    opt.textContent = lang.label;
+    if (block.lang === lang.value) opt.selected = true;
+    select.append(opt);
+  });
+  
+  select.addEventListener("change", () => {
+    saveAllNotes();
+    updatePreview();
+  });
+
+  const btnDelete = document.createElement("button");
+  btnDelete.className = "btn-delete-block";
+  btnDelete.title = "Delete code block";
+  btnDelete.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>`;
+  
+  btnDelete.addEventListener("click", () => {
+    const parent = blockDiv.parentElement;
+    blockDiv.remove();
+    if (parent && parent.children.length === 0) {
+      parent.append(renderTextBlock({ type: "text", content: "" }, 0));
+    }
+    saveAllNotes();
+  });
+
+  header.append(select, btnDelete);
+
+  const wrapper = document.createElement("div");
+  wrapper.className = "code-editor-wrapper";
+
+  const textarea = document.createElement("textarea");
+  textarea.className = "code-textarea";
+  textarea.value = block.content;
+  textarea.placeholder = "// Paste or type your code here...";
+  textarea.rows = 1;
+  textarea.wrap = "off"; // Disable wrapping to enable horizontal scrolling
+
+  const preview = document.createElement("pre");
+  preview.className = "code-preview";
+  const codeNode = document.createElement("code");
+  preview.append(codeNode);
+
+  function updatePreview() {
+    let val = textarea.value;
+    // Append a space if empty or ends with newline to make sure height is calculated correctly
+    if (val.endsWith("\n") || val === "") {
+      val += " ";
+    }
+    codeNode.innerHTML = highlightSyntax(val);
+  }
+
+  // Update immediately
+  updatePreview();
+
+  textarea.addEventListener("input", () => {
+    updatePreview();
+    autoResizeTextarea(textarea);
+    saveAllNotes();
+  });
+
+  // Sync horizontal scrolling between transparent textarea and highlighted pre block
+  textarea.addEventListener("scroll", () => {
+    preview.scrollLeft = textarea.scrollLeft;
+  });
+
+  wrapper.append(textarea, preview);
+  blockDiv.append(header, wrapper);
+
+  setTimeout(() => autoResizeTextarea(textarea), 0);
+  return blockDiv;
+}
+
+function checkCodeBlockTrigger(textarea, blockDiv) {
+  const value = textarea.value;
+  const triggerRegex = /```(\w*)\r?\n$/;
+  const match = value.match(triggerRegex);
+  
+  if (match) {
+    const lang = match[1] || "js";
+    const beforeText = value.substring(0, match.index);
+    
+    textarea.value = beforeText;
+    autoResizeTextarea(textarea);
+    
+    const codeBlock = { type: "code", lang: lang, content: "" };
+    const afterBlock = { type: "text", content: "" };
+    
+    const codeBlockEl = renderCodeBlock(codeBlock, -1);
+    const afterBlockEl = renderTextBlock(afterBlock, -1);
+    
+    blockDiv.after(codeBlockEl, afterBlockEl);
+    
+    const codeTextarea = codeBlockEl.querySelector(".code-textarea");
+    if (codeTextarea) {
+      codeTextarea.focus();
+    }
+    
+    saveAllNotes();
+  }
+}
+
+function autoResizeTextarea(textarea) {
+  textarea.style.height = "auto";
+  textarea.style.height = textarea.scrollHeight + "px";
+  
+  const container = elements.solveSheetEditor;
+  const rect = textarea.getBoundingClientRect();
+  const containerRect = container.getBoundingClientRect();
+  
+  if (rect.bottom > containerRect.bottom - 40) {
+    container.scrollTop += (rect.bottom - containerRect.bottom + 40);
+  } else if (rect.top < containerRect.top + 40) {
+    container.scrollTop -= (containerRect.top - rect.top + 40);
+  }
+}
+
+function formatInlineCode(text) {
+  if (!text) return "";
+  let html = text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  html = html.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+  return html;
+}
+
+function highlightSyntax(code) {
+  const placeholders = [];
+  
+  function addPlaceholder(htmlContent) {
+    placeholders.push(htmlContent);
+    return `___TOKEN_${placeholders.length - 1}___`;
+  }
+
+  // 1. Block comments (Dracula Comment #6272a4)
+  let text = code.replace(/\/\*[\s\S]*?\*\//g, match => {
+    return addPlaceholder(`<span style="color: #6272a4;">${match}</span>`);
+  });
+  
+  // 2. Line comments (Dracula Comment #6272a4)
+  text = text.replace(/\/\/.*/g, match => {
+    return addPlaceholder(`<span style="color: #6272a4;">${match}</span>`);
+  });
+
+  // 3. Strings (Dracula Yellow #f1fa8c)
+  text = text.replace(/&quot;[\s\S]*?&quot;|&#039;[\s\S]*?&#039;|`[\s\S]*?`/g, match => {
+    return addPlaceholder(`<span style="color: #f1fa8c;">${match}</span>`);
+  });
+
+  // 4. Temporarily replace HTML entities to prevent number/keyword highlighting inside them (e.g. &#039;)
+  text = text.replace(/&[a-zA-Z0-9#]+;/g, match => {
+    return addPlaceholder(match);
+  });
+
+  // 5. Highlight keywords (Dracula Pink #ff79c6)
+  const keywords = /\b(const|let|var|function|return|class|new|if|else|for|while|do|break|continue|import|export|from|async|await|typeof|instanceof|def|elif|in|is|not|and|or|try|except|finally)\b/g;
+  text = text.replace(keywords, '<span style="color: #ff79c6;">$1</span>');
+
+  // 6. Highlight built-ins, types, and booleans (Dracula Cyan #8be9fd)
+  const builtins = /\b(number|string|boolean|any|void|null|undefined|true|false|this|console|log|int|float|str|list|dict|set|tuple|self)\b/g;
+  text = text.replace(builtins, '<span style="color: #8be9fd;">$1</span>');
+
+  // 7. Highlight numbers (Dracula Purple #bd93f9)
+  text = text.replace(/\b(\d+)\b/g, '<span style="color: #bd93f9;">$1</span>');
+
+  // 8. Restore all placeholders in reverse/correct order
+  for (let i = 0; i < placeholders.length; i++) {
+    text = text.replace(`___TOKEN_${i}___`, placeholders[i]);
+  }
+
+  return text;
 }

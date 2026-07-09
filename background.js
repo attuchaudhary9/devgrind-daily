@@ -43,7 +43,8 @@ const DEFAULT_STATE = {
   lastCompletedAt: null,
   googleDocsToken: "",
   googleDocsNotes: {},
-  dsaLogs: []
+  dsaLogs: [],
+  selectedPattern: ""
 };
 
 const TIMER_ALARM = "focus-mode-timer";
@@ -140,6 +141,14 @@ async function handleMessage(message, sender) {
 
   if (message.type === "set-active-problem") {
     return setActiveProblem(message.problem);
+  }
+
+  if (message.type === "save-selected-pattern") {
+    return saveSelectedPattern(message.pattern);
+  }
+
+  if (message.type === "auto-log-solved") {
+    return handleAutoLogSolved(message.slug, message.title);
   }
 
   return { ok: false, error: "Unknown message type" };
@@ -346,6 +355,11 @@ async function saveDetectedProblem(rawProblem, tabId) {
     activeProblem
   };
 
+  // Reset selected pattern if switching to a new problem
+  if (!state.activeProblem || state.activeProblem.slug !== activeProblem.slug) {
+    nextState.selectedPattern = "";
+  }
+
   if (shouldAutoStart) {
     nextState.mode = "focus";
     nextState.isRunning = false;
@@ -354,6 +368,22 @@ async function saveDetectedProblem(rawProblem, tabId) {
   }
 
   nextState.recentProblems = recentProblems;
+
+  // Auto-log solved state if solved on page and not yet in logs
+  const hasSolvedLog = (state.dsaLogs || []).some(log => log.problemSlug === activeProblem.slug && log.outcome === "Solved");
+  if (rawProblem.isSolvedOnPage && !hasSolvedLog) {
+    nextState.dsaLogs = [
+      ...(state.dsaLogs || []),
+      {
+        problemSlug: activeProblem.slug,
+        problemTitle: activeProblem.title,
+        pattern: "General",
+        outcome: "Solved",
+        timeTaken: 0,
+        date: new Date().toISOString()
+      }
+    ];
+  }
 
   await chrome.storage.local.set({
     state: nextState
@@ -502,7 +532,8 @@ function normalizeState(state) {
     activeProblem: normalizeProblem(state.activeProblem),
     googleDocsToken: String(state.googleDocsToken || ""),
     googleDocsNotes: state.googleDocsNotes || {},
-    dsaLogs: Array.isArray(state.dsaLogs) ? state.dsaLogs.map(normalizeDsaLog).filter(Boolean) : []
+    dsaLogs: Array.isArray(state.dsaLogs) ? state.dsaLogs.map(normalizeDsaLog).filter(Boolean) : [],
+    selectedPattern: String(state.selectedPattern || "")
   };
 }
 
@@ -902,7 +933,115 @@ async function setActiveProblem(problem) {
     activeProblem,
     recentProblems
   };
+
+  if (!state.activeProblem || (activeProblem && state.activeProblem.slug !== activeProblem.slug)) {
+    nextState.selectedPattern = "";
+  }
   
   await chrome.storage.local.set({ state: nextState });
   return getData();
+}
+
+async function saveSelectedPattern(pattern) {
+  const { state } = await getData();
+  const nextState = {
+    ...state,
+    selectedPattern: String(pattern || "").trim()
+  };
+  await chrome.storage.local.set({ state: nextState });
+  return getData();
+}
+
+async function handleAutoLogSolved(slug, title) {
+  const { state } = await getData();
+  const pattern = state.selectedPattern || "General";
+  const elapsed = await getElapsedFocusTime();
+  
+  // Log the outcome as Solved
+  return logDsaOutcome(slug, title, pattern, "Solved", elapsed);
+}
+
+async function getElapsedFocusTime() {
+  const { settings, state } = await getData();
+  if (state.mode !== "focus") return 0;
+  
+  const totalSeconds = settings.focusMinutes * 60;
+  const remaining = calculateRemainingSeconds(state);
+  return Math.max(0, totalSeconds - remaining);
+}
+
+// Auto-sync active problem when user switches active tabs
+chrome.tabs.onActivated.addListener(activeInfo => {
+  handleTabChange(activeInfo.tabId);
+});
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete") {
+    handleTabChange(tabId);
+  }
+});
+
+async function handleTabChange(tabId) {
+  try {
+    const tab = await chrome.tabs.get(tabId);
+    if (!tab || !tab.url) return;
+
+    const problem = getProblemFromUrl(tab.url);
+    if (problem) {
+      await saveDetectedProblem(problem, tabId);
+    }
+  } catch (error) {
+    // Fail silently in background
+  }
+}
+
+function getProblemFromUrl(urlString) {
+  try {
+    const url = new URL(urlString);
+    
+    // 1. LeetCode
+    if (url.hostname.includes("leetcode.com")) {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const problemsIndex = parts.indexOf("problems");
+      if (problemsIndex !== -1 && parts[problemsIndex + 1]) {
+        const slug = parts[problemsIndex + 1];
+        if (!["all", "community", "editorial", "submissions", "solutions", "discuss"].includes(slug)) {
+          return {
+            source: "LeetCode",
+            slug: slug,
+            title: formatSlugToTitle(slug),
+            url: `https://leetcode.com/problems/${slug}/`,
+            detectedAt: Date.now()
+          };
+        }
+      }
+    }
+    
+    // 2. NeetCode
+    if (url.hostname.includes("neetcode.io")) {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const problemIndex = parts.indexOf("problems");
+      const slug = parts[problemIndex + 1];
+      if (problemIndex !== -1 && slug && parts.includes("question")) {
+        return {
+          source: "NeetCode",
+          slug: slug,
+          title: formatSlugToTitle(slug),
+          url: urlString,
+          detectedAt: Date.now()
+        };
+      }
+    }
+  } catch (e) {
+    // invalid URL
+  }
+  return null;
+}
+
+function formatSlugToTitle(slug) {
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
 }
